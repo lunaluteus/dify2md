@@ -329,4 +329,16 @@ body {
         flex-direction: column;
         gap: 0.5rem;
     }
+    
+    .github-link {
+        width: 28px;
+        height: 28px;
+        top: 0.75rem;
+        right: 0.75rem;
+    }
+    
+    .github-link svg {
+        width: 16px;
+        height: 16px;
+    }
 }
