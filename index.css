@@ -19,6 +19,7 @@ body {
     padding: 1rem;
     text-align: center;
     box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    position: relative;
 }
 
 .header h1 {
@@ -29,6 +30,32 @@ body {
 .header p {
     opacity: 0.8;
     font-size: 0.9rem;
+}
+
+.github-link {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    color: white;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.1);
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.github-link:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.github-link svg {
+    width: 20px;
+    height: 20px;
 }
 
 .controls {
