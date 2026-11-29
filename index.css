@@ -204,6 +204,15 @@ body {
     line-height: 1.4;
 }
 
+.partial-export-note {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #61451f;
+    background-color: #302516;
+    color: #f2d6a2;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
 .markdown-output {
     flex: 1;
     padding: 1rem;

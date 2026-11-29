@@ -183,6 +183,7 @@ function convertToMarkdown() {
         
         // Store the raw markdown for copying
         markdownOutput.dataset.markdown = markdownContent;
+        document.getElementById('partialExportNotice').hidden = chatData.has_more !== true;
         
         copyBtn.style.display = 'block';
         showSuccess(`Successfully converted ${conversation.length} messages`);
