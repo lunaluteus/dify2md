@@ -68,12 +68,18 @@ function hideMessage() {
     successDiv.classList.remove('fade-out');
 }
 
-function buildMessageMap(messages) {
-    const messageMap = {};
-    messages.forEach(msg => {
-        messageMap[msg.id] = msg;
-    });
-    return messageMap;
+function findLatestMessage(messages) {
+    const parentIds = new Set(messages.map(message => message.parent_message_id));
+    const branchEnds = messages.filter(message => !parentIds.has(message.id));
+    const candidates = branchEnds.length ? branchEnds : messages;
+    return candidates.reduce((latest, message) => {
+        const timestamp = message.created_at;
+        if (Number.isFinite(timestamp) &&
+            (!Number.isFinite(latest.created_at) || timestamp >= latest.created_at)) {
+            return message;
+        }
+        return latest;
+    }, candidates[candidates.length - 1]);
 }
 
 function findConversationChain(messages, startMessageId = null) {
@@ -81,31 +87,23 @@ function findConversationChain(messages, startMessageId = null) {
         return [];
     }
 
-    const messageMap = buildMessageMap(messages);
-    
-    // If a specific message ID is provided, use it as the starting point
-    let startMessage;
-    if (startMessageId && startMessageId.trim()) {
-        startMessage = messageMap[startMessageId.trim()];
-        if (!startMessage) {
-            throw new Error(`Message with ID "${startMessageId}" not found`);
-        }
-    } else {
-        // Use the last message as default
-        startMessage = messages[messages.length - 1];
+    const messageMap = new Map(messages.map(message => [message.id, message]));
+    const selectedId = startMessageId?.trim();
+    let currentMessage = selectedId ? messageMap.get(selectedId) : findLatestMessage(messages);
+    if (!currentMessage) {
+        throw new Error(`Message with ID "${startMessageId}" not found`);
     }
-    
-    const conversation = [];
-    let currentMessage = startMessage;
 
+    const conversation = [];
+    const visited = new Set();
     while (currentMessage) {
+        if (visited.has(currentMessage)) {
+            throw new Error('Conversation has a loop in its message links');
+        }
+        visited.add(currentMessage);
         conversation.push(currentMessage);
         const parentId = currentMessage.parent_message_id;
-        if (parentId && messageMap[parentId]) {
-            currentMessage = messageMap[parentId];
-        } else {
-            currentMessage = null;
-        }
+        currentMessage = parentId ? messageMap.get(parentId) : undefined;
     }
 
     return conversation.reverse();
