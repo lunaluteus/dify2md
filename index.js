@@ -208,7 +208,28 @@ function markdownToHtml(markdown) {
         .replace(/<p><\/p>/g, '');
 }
 
-function copyToClipboard() {
+function copyUsingSelection(markdownContent) {
+    const focusedElement = document.activeElement;
+    const textArea = document.createElement('textarea');
+    textArea.value = markdownContent;
+    textArea.readOnly = true;
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    try {
+        textArea.select();
+        return document.execCommand('copy');
+    } catch {
+        return false;
+    } finally {
+        textArea.remove();
+        if (focusedElement instanceof HTMLElement) {
+            focusedElement.focus({ preventScroll: true });
+        }
+    }
+}
+
+async function copyToClipboard() {
     const markdownOutput = document.getElementById('markdownOutput');
     const markdownContent = markdownOutput.dataset.markdown;
     
@@ -217,18 +238,16 @@ function copyToClipboard() {
         return;
     }
 
-    navigator.clipboard.writeText(markdownContent).then(() => {
-        showSuccess('Markdown content copied to clipboard');
-    }).catch(err => {
-        // Fallback for older browsers
-        const textArea = document.createElement('textarea');
-        textArea.value = markdownContent;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        showSuccess('Markdown content copied to clipboard');
-    });
+    try {
+        await navigator.clipboard.writeText(markdownContent);
+    } catch {
+        if (!copyUsingSelection(markdownContent)) {
+            showError('Unable to copy Markdown to the clipboard');
+            return;
+        }
+    }
+
+    showSuccess('Markdown content copied to clipboard');
 }
 
 function swapNames() {
