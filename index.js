@@ -69,9 +69,9 @@ function hideMessage() {
 }
 
 function buildMessageMap(messages) {
-    const messageMap = {};
+    const messageMap = new Map();
     messages.forEach(msg => {
-        messageMap[msg.id] = msg;
+        messageMap.set(msg.id, msg);
     });
     return messageMap;
 }
@@ -86,7 +86,7 @@ function findConversationChain(messages, startMessageId = null) {
     // If a specific message ID is provided, use it as the starting point
     let startMessage;
     if (startMessageId && startMessageId.trim()) {
-        startMessage = messageMap[startMessageId.trim()];
+        startMessage = messageMap.get(startMessageId.trim());
         if (!startMessage) {
             throw new Error(`Message with ID "${startMessageId}" not found`);
         }
@@ -96,16 +96,17 @@ function findConversationChain(messages, startMessageId = null) {
     }
     
     const conversation = [];
+    const visited = new Set();
     let currentMessage = startMessage;
 
     while (currentMessage) {
+        if (visited.has(currentMessage)) {
+            break;
+        }
+        visited.add(currentMessage);
         conversation.push(currentMessage);
         const parentId = currentMessage.parent_message_id;
-        if (parentId && messageMap[parentId]) {
-            currentMessage = messageMap[parentId];
-        } else {
-            currentMessage = null;
-        }
+        currentMessage = parentId ? (messageMap.get(parentId) ?? null) : null;
     }
 
     return conversation.reverse();
@@ -194,8 +195,18 @@ function convertToMarkdown() {
     }
 }
 
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    }[ch]));
+}
+
 function markdownToHtml(markdown) {
-    return markdown
+    return escapeHtml(markdown)
         .replace(/^# (.+)$/gm, '<h1>$1</h1>')
         .replace(/^## (.+)$/gm, '<h2>$1</h2>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
