@@ -3,65 +3,33 @@
  * JavaScript functions for converting JSON chat data to Markdown format
  */
 
+let messageTimer;
+
 function showError(message) {
-    const errorDiv = document.getElementById('errorMessage');
-    const successDiv = document.getElementById('successMessage');
-    
-    // Hide success message
-    hideMessage();
-    
-    // Show error message
-    errorDiv.textContent = message;
-    errorDiv.className = 'error-message'; // Reset any fade-out class
-    errorDiv.style.display = 'block';
-    
-    setTimeout(() => {
-        fadeOutMessage(errorDiv);
-    }, 2000);
+    showMessage('errorMessage', message);
 }
 
 function showSuccess(message) {
-    const successDiv = document.getElementById('successMessage');
-    const errorDiv = document.getElementById('errorMessage');
-    
-    // Hide error message
+    showMessage('successMessage', message);
+}
+
+function showMessage(id, message) {
     hideMessage();
-    
-    // Show success message
-    successDiv.textContent = message;
-    successDiv.className = 'success-message'; // Reset any fade-out class
-    successDiv.style.display = 'block';
-    
-    setTimeout(() => {
-        fadeOutMessage(successDiv);
+    const messageDiv = document.getElementById(id);
+    messageDiv.textContent = message;
+    messageDiv.style.display = 'block';
+
+    messageTimer = setTimeout(() => {
+        messageDiv.classList.add('fade-out');
+        messageTimer = setTimeout(hideMessage, 350);
     }, 2000);
 }
 
-function fadeOutMessage(messageDiv) {
-    messageDiv.classList.add('fade-out');
-    
-    // Listen for animation end to hide the element
-    const handleAnimationEnd = () => {
-        messageDiv.style.display = 'none';
-        messageDiv.classList.remove('fade-out');
-        messageDiv.removeEventListener('animationend', handleAnimationEnd);
-    };
-    
-    messageDiv.addEventListener('animationend', handleAnimationEnd);
-    
-    // Fallback in case animation event doesn't fire
-    setTimeout(() => {
-        if (messageDiv.classList.contains('fade-out')) {
-            messageDiv.style.display = 'none';
-            messageDiv.classList.remove('fade-out');
-        }
-    }, 350);
-}
-
 function hideMessage() {
+    clearTimeout(messageTimer);
     const errorDiv = document.getElementById('errorMessage');
     const successDiv = document.getElementById('successMessage');
-    
+
     errorDiv.style.display = 'none';
     successDiv.style.display = 'none';
     errorDiv.classList.remove('fade-out');
