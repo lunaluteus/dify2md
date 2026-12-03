@@ -155,7 +155,13 @@ function convertToMarkdown() {
         
         // Store the raw markdown for copying
         markdownOutput.dataset.markdown = markdownContent;
-        partialExportNotice.hidden = chatData.has_more !== true;
+        const firstParentId = conversation[0].parent_message_id;
+        // Older Dify exports can use the nil UUID for an unlinked message.
+        const missingParent = firstParentId && firstParentId !== '00000000-0000-0000-0000-000000000000';
+        partialExportNotice.textContent = missingParent
+            ? 'An earlier message in this conversation is missing from the supplied JSON.'
+            : 'Dify has more messages available. This export only includes messages from the supplied page.';
+        partialExportNotice.hidden = !missingParent && chatData.has_more !== true;
         
         copyBtn.style.display = 'block';
         showSuccess(`Successfully converted ${conversation.length} messages`);
