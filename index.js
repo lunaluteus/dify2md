@@ -113,13 +113,11 @@ function formatMessageToMarkdown(message, userLabel, aiLabel) {
     const formattedParts = [];
 
     if (message.query && message.query.trim()) {
-        const queryContent = message.query.trim();
-        formattedParts.push(`**${userLabel}:**\n\n${queryContent}`);
+        formattedParts.push(`**${userLabel}:**\n\n${message.query}`);
     }
 
     if (message.answer && message.answer.trim()) {
-        const answerContent = message.answer.trim();
-        formattedParts.push(`**${aiLabel}:**\n\n${answerContent}`);
+        formattedParts.push(`**${aiLabel}:**\n\n${message.answer}`);
     }
 
     return formattedParts.join('\n\n');
