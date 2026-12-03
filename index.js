@@ -165,12 +165,15 @@ function convertToMarkdown() {
     }
 }
 
-function markdownToHtml(markdown) {
-    return markdown
-        // Escape message text before adding the preview's markup.
+function escapeHtml(text) {
+    return text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+        .replace(/>/g, '&gt;');
+}
+
+function renderMarkdownProse(markdown) {
+    return escapeHtml(markdown)
         .replace(/^# (.+)$/gm, '<h1>$1</h1>')
         .replace(/^## (.+)$/gm, '<h2>$1</h2>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -179,6 +182,35 @@ function markdownToHtml(markdown) {
         .replace(/<p><h/g, '<h')
         .replace(/<\/h([1-6])><\/p>/g, '</h$1>')
         .replace(/<p><\/p>/g, '');
+}
+
+function markdownToHtml(markdown) {
+    const openingFence = /^( {0,3})(`{3,}|~{3,})([^\r\n]*)(?:\r?\n|$)/gm;
+    const parts = [];
+    let position = 0;
+    let opening;
+
+    while ((opening = openingFence.exec(markdown)) !== null) {
+        const [, indent, marker, info] = opening;
+        if (marker[0] === '`' && info.includes('`')) continue;
+
+        const closingFence = new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*(?:\\r?\\n|$)`, 'gm');
+        const codeStart = openingFence.lastIndex;
+        closingFence.lastIndex = codeStart;
+        const closing = closingFence.exec(markdown);
+        let code = markdown.slice(codeStart, closing?.index ?? markdown.length);
+        if (indent.length) {
+            code = code.replace(new RegExp(`^ {1,${indent.length}}`, 'gm'), '');
+        }
+
+        parts.push(renderMarkdownProse(markdown.slice(position, opening.index)));
+        parts.push(`<pre><code>${escapeHtml(code)}</code></pre>`);
+        position = closing ? closingFence.lastIndex : markdown.length;
+        openingFence.lastIndex = position;
+    }
+
+    parts.push(renderMarkdownProse(markdown.slice(position)));
+    return parts.join('');
 }
 
 function copyUsingSelection(markdownContent) {

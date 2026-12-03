@@ -240,6 +240,10 @@ body {
     margin-bottom: 1rem;
 }
 
+.markdown-output pre {
+    overflow-x: auto;
+}
+
 .markdown-output strong {
     color: #8eff8e;
     font-weight: 600;
