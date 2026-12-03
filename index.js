@@ -40,14 +40,15 @@ function findLatestMessage(messages) {
     const parentIds = new Set(messages.map(message => message.parent_message_id));
     const branchEnds = messages.filter(message => !parentIds.has(message.id));
     const candidates = branchEnds.length ? branchEnds : messages;
-    return candidates.reduce((latest, message) => {
+    const latestTimestamped = candidates.reduce((latest, message) => {
         const timestamp = message.created_at;
-        if (Number.isFinite(timestamp) &&
-            (!Number.isFinite(latest.created_at) || timestamp >= latest.created_at)) {
+        // Dify returns the newest messages first, so keep the first candidate on ties.
+        if (Number.isFinite(timestamp) && (!latest || timestamp > latest.created_at)) {
             return message;
         }
         return latest;
-    }, candidates[candidates.length - 1]);
+    }, null);
+    return latestTimestamped ?? candidates[candidates.length - 1];
 }
 
 function findConversationChain(messages, startMessageId = null) {
