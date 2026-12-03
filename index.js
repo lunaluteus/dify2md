@@ -51,14 +51,33 @@ function findLatestMessage(messages) {
     return latestTimestamped ?? candidates[candidates.length - 1];
 }
 
+function linkLegacyMessages(messages) {
+    const legacy = messages.filter(message => message.parent_message_id === '00000000-0000-0000-0000-000000000000');
+    if (!legacy.length) return messages;
+
+    // Dify chains legacy turns from oldest to newest. Its API returns ties newest first.
+    legacy.reverse().sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0));
+    const previousByConversation = new Map();
+    const parents = new Map();
+    for (const message of legacy) {
+        parents.set(message.id, previousByConversation.get(message.conversation_id) ?? null);
+        previousByConversation.set(message.conversation_id, message.id);
+    }
+
+    return messages.map(message => parents.has(message.id)
+        ? { ...message, parent_message_id: parents.get(message.id) }
+        : message);
+}
+
 function findConversationChain(messages, startMessageId = null) {
     if (!messages || messages.length === 0) {
         return [];
     }
 
-    const messageMap = new Map(messages.map(message => [message.id, message]));
+    const linkedMessages = linkLegacyMessages(messages);
+    const messageMap = new Map(linkedMessages.map(message => [message.id, message]));
     const selectedId = startMessageId?.trim();
-    let currentMessage = selectedId ? messageMap.get(selectedId) : findLatestMessage(messages);
+    let currentMessage = selectedId ? messageMap.get(selectedId) : findLatestMessage(linkedMessages);
     if (!currentMessage) {
         throw new Error(`Message with ID "${startMessageId}" not found`);
     }
@@ -156,9 +175,7 @@ function convertToMarkdown() {
         
         // Store the raw markdown for copying
         markdownOutput.dataset.markdown = markdownContent;
-        const firstParentId = conversation[0].parent_message_id;
-        // Older Dify exports can use the nil UUID for an unlinked message.
-        const missingParent = firstParentId && firstParentId !== '00000000-0000-0000-0000-000000000000';
+        const missingParent = Boolean(conversation[0].parent_message_id);
         partialExportNotice.textContent = missingParent
             ? 'An earlier message in this conversation is missing from the supplied JSON.'
             : 'Dify has more messages available. This export only includes messages from the supplied page.';
