@@ -127,6 +127,12 @@ function convertToMarkdown() {
     const jsonInput = document.getElementById('jsonInput').value.trim();
     const markdownOutput = document.getElementById('markdownOutput');
     const copyBtn = document.getElementById('copyBtn');
+    const partialExportNotice = document.getElementById('partialExportNotice');
+
+    markdownOutput.replaceChildren();
+    delete markdownOutput.dataset.markdown;
+    partialExportNotice.hidden = true;
+    copyBtn.style.display = 'none';
 
     if (!jsonInput) {
         showError('Please enter JSON data');
@@ -181,7 +187,7 @@ function convertToMarkdown() {
         
         // Store the raw markdown for copying
         markdownOutput.dataset.markdown = markdownContent;
-        document.getElementById('partialExportNotice').hidden = chatData.has_more !== true;
+        partialExportNotice.hidden = chatData.has_more !== true;
         
         copyBtn.style.display = 'block';
         showSuccess(`Successfully converted ${conversation.length} messages`);
